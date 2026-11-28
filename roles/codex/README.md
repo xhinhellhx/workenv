@@ -112,6 +112,12 @@ Codex can select it automatically when the task matches its description.
 | Language reviews | `go-review`, `c-cpp-review`, `typescript-react-review` |
 | Development tools | `golangci-lint`, `conventional-commits` |
 
+The role also installs the official [Qt agent skills](https://doc.qt.io/agentictools/skills/)
+into the same directory, including their bundled references and scripts.
+They cover QML, Qt C++, CMake, UI design, profiling, tests, and Figma workflows.
+Start a new Codex session to pick them up. Individual skills document their
+requirements for Qt tools and external integrations.
+
 ## GitLab
 
 The `glab` role installs GitLab's bundled skill. Set `codex_gitlab_mcp_url`
@@ -130,6 +136,8 @@ lookups and the glab skill for command-line workflows and fallback.
 | `codex_install_dir` | `~/.local/bin` | Per-user launcher directory and Linux command directory. |
 | `codex_user_home` | `$CODEX_HOME` or `~/.codex` | Directory for user agent files and plugin installation. |
 | `codex_egm_enabled` | `true` | Install Elephant–Goldfish if missing. Set to `false` to skip plugin setup. |
+| `codex_qt_skills_enabled` | `true` | Install the official Qt agent skills. |
+| `codex_qt_skills_revision` | Pinned Git commit | Upstream Qt agent skills revision. |
 | `codex_graph_workspaces` | `[]` | Absolute workspace paths to include in personal graph guidance. |
 | `codex_gitlab_mcp_url` | `""` | GitLab MCP endpoint to register in the user config. |
 | `codex_gitlab_mcp_remote_version` | `0.17.2` | Version of the GitLab MCP bridge to run through npx. |

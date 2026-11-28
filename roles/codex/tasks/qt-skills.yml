@@ -1,0 +1,13 @@
+---
+- name: Check out the pinned Qt agent skills package
+  ansible.builtin.git:
+    repo: https://github.com/TheQtCompanyRnD/agent-skills.git
+    dest: "{{ codex_user_home }}/qt-agent-skills"
+    version: "{{ codex_qt_skills_revision }}"
+
+- name: Install the Qt skills and supporting files in the user directory
+  ansible.builtin.copy:
+    src: "{{ codex_user_home }}/qt-agent-skills/skills/"
+    dest: "{{ ansible_facts['env'].HOME }}/.agents/skills/"
+    remote_src: true
+    mode: preserve

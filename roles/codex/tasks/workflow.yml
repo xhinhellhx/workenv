@@ -36,6 +36,12 @@
     directory_mode: "0755"
     mode: "0644"
 
+- name: Install the official Qt agent skills
+  ansible.builtin.import_tasks: qt-skills.yml
+  when:
+    - codex_qt_skills_enabled | bool
+    - not ansible_check_mode
+
 - name: Configure the GitLab MCP server
   ansible.builtin.import_tasks: gitlab-mcp.yml
   when:

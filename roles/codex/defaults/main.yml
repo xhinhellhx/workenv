@@ -21,6 +21,10 @@ codex_user_home: >-
 # Install Google's Elephant–Goldfish plugin for on-demand design and review.
 codex_egm_enabled: true
 
+# Install the official Qt skills from this pinned upstream revision.
+codex_qt_skills_enabled: true
+codex_qt_skills_revision: "dce029506599e3a01bd628d106b005b37c17f525"
+
 # Absolute paths to multi-repo workspaces that should share graph guidance.
 codex_graph_workspaces: []
 
