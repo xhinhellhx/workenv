@@ -222,6 +222,9 @@ generate_playbook() {
 		roles+=("${CODEX_ROLES[@]}")
 	fi
 	roles+=("${MCP_ROLES[@]}")
+	if [[ "$install_claude" -eq 1 || "$install_codex" -eq 1 ]]; then
+		roles+=(ssh_mcp)
+	fi
 
 	if [[ "$engine" != "none" ]]; then
 		roles+=("$engine")
@@ -237,8 +240,14 @@ generate_playbook() {
 		printf -- '- name: Configure work environment\n'
 		printf '  hosts: workstations\n'
 		printf '  gather_facts: true\n'
-		if [[ "$install_codex" -eq 1 ]]; then
-			printf '  vars:\n    codebase_memory_mcp_register_codex: true\n'
+		if [[ "$install_claude" -eq 1 || "$install_codex" -eq 1 ]]; then
+			printf '  vars:\n'
+			if [[ "$install_claude" -eq 1 ]]; then
+				printf '    ssh_mcp_register_claude: true\n'
+			fi
+			if [[ "$install_codex" -eq 1 ]]; then
+				printf '    codebase_memory_mcp_register_codex: true\n    ssh_mcp_register_codex: true\n'
+			fi
 		fi
 		printf '  roles:\n'
 		for role in "${roles[@]}"; do

@@ -1,0 +1,66 @@
+---
+- name: Locate the provisioned Node.js executable
+  ansible.builtin.shell: |
+    source "$NVM_DIR/nvm.sh" --no-use
+    nvm which default
+  args:
+    executable: /bin/bash
+  environment:
+    NVM_DIR: "{{ nvm_dir }}"
+  register: ssh_mcp_node
+  changed_when: false
+
+- name: Install the pinned SSH MCP package
+  community.general.npm:
+    name: ssh-mcp
+    version: "{{ ssh_mcp_version }}"
+    path: "{{ ssh_mcp_install_dir }}"
+    executable: "{{ ssh_mcp_node.stdout | dirname }}/npm"
+    state: present
+  environment:
+    PATH: "{{ ssh_mcp_node.stdout | dirname }}:{{ ansible_facts['env'].PATH }}"
+    NPM_CONFIG_SAVE_EXACT: "true"
+  when: not ansible_check_mode
+
+- name: Install the SSH MCP launcher
+  ansible.builtin.template:
+    src: launch.sh.j2
+    dest: "{{ ssh_mcp_install_dir }}/launch"
+    mode: "0755"
+  when: not ansible_check_mode
+
+- name: Configure SSH MCP for Codex
+  when:
+    - ssh_mcp_register_codex | bool
+    - not ansible_check_mode
+  vars:
+    ssh_mcp_codex_cli: >-
+      {{ (homebrew_prefix + '/bin' if ansible_facts['system'] == 'Darwin'
+           else codex_install_dir) + '/codex' }}
+  environment:
+    CODEX_HOME: "{{ codex_user_home }}"
+  block:
+    - name: Read Codex MCP registrations
+      ansible.builtin.command:
+        argv: ["{{ ssh_mcp_codex_cli }}", mcp, list, --json]
+        chdir: "{{ ansible_facts['env'].HOME }}"
+      register: ssh_mcp_codex_servers
+      changed_when: false
+
+    - name: Register SSH MCP in the Codex user config
+      ansible.builtin.command:
+        argv: ["{{ ssh_mcp_codex_cli }}", mcp, add, ssh-mcp, --, "{{ ssh_mcp_install_dir }}/launch"]
+        chdir: "{{ ansible_facts['env'].HOME }}"
+      when: ssh_mcp_codex_servers.stdout | from_json | selectattr('name', 'equalto', 'ssh-mcp') | list | length == 0
+      changed_when: true
+
+- name: Register SSH MCP in the Claude Code user config
+  ansible.builtin.command:
+    argv: ["{{ claude_code_bin }}", mcp, add, --scope, user, --transport, stdio, ssh-mcp, --, "{{ ssh_mcp_install_dir }}/launch"]
+    chdir: "{{ ansible_facts['env'].HOME }}"
+  register: ssh_mcp_claude_add
+  changed_when: ssh_mcp_claude_add.rc == 0
+  failed_when:
+    - ssh_mcp_claude_add.rc != 0
+    - "'MCP server ssh-mcp already exists in user config' not in (ssh_mcp_claude_add.stderr + ssh_mcp_claude_add.stdout)"
+  when: ssh_mcp_register_claude | bool

@@ -72,3 +72,15 @@ state > prompt; for GUI apps it is `--skip-gui` > `INSTALL_GUI` env var > saved
 state > prompt; for Claude Code it is `--skip-claude` > `INSTALL_CLAUDE` env var
 > saved state > prompt; for Codex it is `--skip-codex` > `INSTALL_CODEX` env var
 > saved state > prompt. Any other arguments are forwarded to `ansible-playbook`.
+
+## SSH MCP
+
+Provisioning installs [SSH MCP](https://github.com/tufantunc/ssh-mcp) and
+registers it in the user config of each selected CLI, Codex and Claude Code.
+Existing `ssh-mcp` registrations are kept.
+
+Add your SSH host profiles to `~/Library/Application Support/ssh-mcp/config.toml`
+on macOS or `${XDG_CONFIG_HOME:-$HOME/.config}/ssh-mcp/config.toml` on Linux.
+Use mode `0700` for the `ssh-mcp` directory and `0600` for `config.toml`, then
+restart the client. The [upstream configuration guide](https://github.com/tufantunc/ssh-mcp#configuration)
+describes the profile fields.

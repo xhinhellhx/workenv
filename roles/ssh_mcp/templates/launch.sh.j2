@@ -1,0 +1,5 @@
+#!/bin/bash
+export NVM_DIR={{ nvm_dir | quote }}
+source "$NVM_DIR/nvm.sh" --no-use || exit 1
+nvm use --silent default >&2 || exit 1
+exec {{ (ssh_mcp_install_dir + '/node_modules/.bin/ssh-mcp') | quote }} "$@"

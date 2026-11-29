@@ -1,0 +1,5 @@
+---
+ssh_mcp_version: "2.29.0"
+ssh_mcp_install_dir: "{{ ansible_facts['env'].HOME }}/.local/share/ssh-mcp"
+ssh_mcp_register_claude: false
+ssh_mcp_register_codex: false
