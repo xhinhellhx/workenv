@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Find the first native Codex on PATH, even if the shim is linked or listed twice.
+dirs=${PATH:-}
+while :; do
+	dir=${dirs%%:*}
+	candidate=${dir:-.}/codex
+	if [[ -f $candidate && -x $candidate && ! $candidate -ef $0 ]]; then
+		native=$candidate
+		break
+	fi
+	if [[ $dirs != *:* ]]; then
+		printf '%s\n' 'codex: native Codex executable not found on PATH' >&2
+		exit 127
+	fi
+	dirs=${dirs#*:}
+done
+
+if [[ ${CODEX_AUTO_ROUTE:-1} == 0 ]]; then
+	exec "$native" "$@"
+fi
+
+args=("$@")
+entry=
+if [[ ${1:-} == exec || ${1:-} == e ]]; then
+	entry=$1
+	shift
+fi
+
+# Recognize new-session syntax conservatively. Native Codex handles subcommands,
+# model/provider/profile overrides, and flags outside this allowlist unchanged.
+prompt=
+has_prompt=false
+while [[ $# -gt 0 ]]; do
+	case $1 in
+	-C | --cd | -s | --sandbox | -a | --ask-for-approval | --add-dir)
+		[[ $# -ge 2 && $2 != -* ]] || exec "$native" "${args[@]}"
+		shift 2
+		;;
+	--cd=* | --sandbox=* | --ask-for-approval=* | --add-dir=* | --worktree | --search | --no-alt-screen | --no-daemon | --json | --ephemeral | --skip-git-repo-check)
+		shift
+		;;
+	--)
+		shift
+		[[ $# -eq 1 && $has_prompt == false ]] || exec "$native" "${args[@]}"
+		prompt=$1
+		has_prompt=true
+		break
+		;;
+	-*) exec "$native" "${args[@]}" ;;
+	*)
+		# A single unescaped word may be a Codex command.
+		[[ $has_prompt == false && $1 == *[[:space:]]* ]] || exec "$native" "${args[@]}"
+		prompt=$1
+		has_prompt=true
+		shift
+		;;
+	esac
+done
+
+if [[ -n $entry ]]; then
+	# Codex exec can append piped or redirected input to an inline prompt.
+	if [[ $has_prompt == false || $prompt == - ]] || [[ ! -t 0 && ! /dev/fd/0 -ef /dev/null ]]; then
+		exec "$native" "${args[@]}"
+	fi
+fi
+
+model=gpt-6.2-sol
+effort=medium
+shopt -s nocasematch
+complexity=0
+signals=()
+add_complexity() {
+	complexity=$((complexity + $1))
+	signals+=("$2")
+}
+
+word_start='(^|[^[:alnum:]_])'
+word_end='([^[:alnum:]_]|$)'
+cross_boundary="${word_start}(across ((multiple|several|two|three) )?(repos(itories)?|checkouts|services)|cross-(repo(sitory)?|service))${word_end}"
+risky_topic="${word_start}(race conditions?|deadlocks?|data loss|zero[- ]downtime|rolling migration|breaking API changes?)${word_end}"
+engineering_action="${word_start}(fix|trace|diagnose|debug|investigate|resolve|eliminate|prevent|implement|design|plan|perform|review|audit)${word_end}"
+investigation="${word_start}(investigate|diagnose|debug|design|redesign|architect|root cause|intermittent|migration|compatibility|regression)${word_end}"
+wide_scope="${word_start}((multiple|several|all|every) (modules?|packages?|components?|files?|clients?|platforms?|callers?)|repo[- ]wide|system[- ]wide|end[- ]to[- ]end)${word_end}"
+multiple_requests="${word_start}(and|then|also) (add|build|change|create|deploy|design|document|fix|implement|migrate|refactor|remove|review|test|update|verify|write)${word_end}|;"
+routine='^(please )?((fix|correct) (a |the |this )?(typo|misspelling)( in [[:alnum:]_./-]+)?|(show|print) (me )?(the )?(current (git )?(branch|directory)|git status)|(list|show) (the )?(changed|modified|untracked) files|(format|reformat) [[:alnum:]_./-]+\.[[:alnum:]]+|rename (the )?(local )?(variable|parameter) [[:alnum:]_]+ to [[:alnum:]_]+( in [[:alnum:]_./-]+)?)[.!?]?$'
+
+if [[ $prompt =~ $cross_boundary ]]; then
+	add_complexity 3 'cross-repo or cross-service scope'
+fi
+if [[ $prompt =~ $risky_topic && $prompt =~ $engineering_action ]]; then
+	add_complexity 3 'high-impact engineering work'
+fi
+if [[ $prompt =~ $investigation ]]; then
+	add_complexity 2 'diagnosis, design, or compatibility'
+fi
+if [[ $prompt =~ $wide_scope ]]; then
+	add_complexity 1 'broad scope'
+fi
+if [[ $prompt =~ $multiple_requests ]]; then
+	add_complexity 1 'multiple requests'
+fi
+
+if [[ $complexity -ge 3 ]]; then
+	model=gpt-6.2-astra
+elif [[ $complexity -eq 0 && ${#prompt} -le 160 && $prompt != *$'\n'* && $prompt =~ $routine ]]; then
+	effort=low
+	signals+=('bounded routine task')
+fi
+
+if [[ ${CODEX_AUTO_ROUTE_TRACE:-0} == 1 ]]; then
+	printf 'codex router: %s (%s reasoning), complexity score %s' "$model" "$effort" "$complexity" >&2
+	if [[ -n ${signals[*]:-} ]]; then
+		printf ' [%s]' "${signals[@]}" >&2
+	fi
+	printf '\n' >&2
+fi
+
+routing=(-m "$model" -c "model_reasoning_effort=\"$effort\"")
+if [[ -n $entry ]]; then
+	exec "$native" "$entry" "${routing[@]}" "${args[@]:1}"
+fi
+exec "$native" "${routing[@]}" "${args[@]+"${args[@]}"}"

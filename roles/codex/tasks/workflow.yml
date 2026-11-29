@@ -14,6 +14,9 @@
     dest: "{{ codex_install_dir }}/codex-repos"
     mode: "0755"
 
+- name: Configure automatic model selection for the Codex CLI
+  ansible.builtin.import_tasks: model-router.yml
+
 - name: Install the code graph workspace indexer
   ansible.builtin.copy:
     src: codex-index-workspace

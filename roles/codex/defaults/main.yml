@@ -10,6 +10,9 @@ codex_install_url: "https://chatgpt.com/codex/install.sh"
 # Per-user directory for the Linux command symlinks. No sudo is needed.
 codex_install_dir: "{{ ansible_facts['env'].HOME }}/.local/bin"
 
+# Route new CLI sessions started from the provisioned shell.
+codex_auto_route_enabled: true
+
 # macOS: Codex is distributed as a Homebrew cask.
 codex_brew_cask: "codex"
 

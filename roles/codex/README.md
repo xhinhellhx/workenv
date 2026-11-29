@@ -51,7 +51,64 @@ Codex to read the other repos' applicable `AGENTS.md` or `AGENTS.override.md`
 files and report verification for each one. Each checkout keeps its own Git
 status, history, and build commands. Start `codex` directly for single-repo work.
 
-## Code discovery and model routing
+## Automatic CLI model selection
+
+Provisioning puts a `codex` shim on PATH in new managed zsh shells. The shim
+classifies the initial command-line prompt locally and launches the installed
+Codex CLI once, using its normal sign-in, project guidance, and sandbox settings.
+
+| Initial prompt | Model | Reasoning effort |
+| --- | --- | --- |
+| Short, bounded requests such as `Format app.go` or `List the modified files` | GPT-6.2 Sol | Low |
+| Ordinary work, limited investigation, ambiguous requests, or no initial prompt | GPT-6.2 Sol | Medium |
+| Cross-repo or cross-service work, high-impact changes, or combined complexity signals | GPT-6.2 Astra | Medium |
+
+The estimate combines scope, engineering risk, investigation, and distinct
+requested actions. A strong signal such as fixing a race condition selects
+Astra on its own. Smaller signals can accumulate, as in `Diagnose the
+intermittent failure and add regression tests`. Low reasoning requires both
+a bounded routine request and no complexity signals. The trace reports the
+score and matched signals without printing the prompt.
+
+Routing applies to new interactive sessions and supported inline `codex exec`
+prompts. Stdin-driven runs, resumes, forks, admin commands, explicit model or
+configuration options, and unrecognized CLI syntax go directly to Codex.
+Follow-up prompts stay on the selected model unless you switch with `/model`.
+Codex Work and IDE launches have their own model controls.
+
+```sh
+CODEX_AUTO_ROUTE_TRACE=1 codex 'Fix a typo in README.md'
+CODEX_AUTO_ROUTE=0 codex 'Use my normal configuration for this session'
+codex -m gpt-6.2-sol -c 'model_reasoning_effort="high"' 'Inspect this state machine'
+```
+
+Set `codex_auto_route_enabled: false` when provisioning to remove the shell
+fragment. Open a new shell after provisioning. A standalone role installation
+uses the shim when the managed zsh fragments are available.
+
+The goal is to reduce reasoning tokens on bounded tasks and avoid repeat work
+on complex tasks. To compare with your normal configuration, run representative
+prompts from matching checkout states. Check task success and record retries
+alongside `input_tokens`, `cached_input_tokens`, `output_tokens`, and
+`reasoning_output_tokens` from `turn.completed`. Cached input and reasoning
+output are breakdowns of the respective totals. Each run below uses your
+normal Codex usage allowance.
+
+```sh
+CODEX_AUTO_ROUTE=0 codex exec --ephemeral --json 'Show the current branch' </dev/null |
+  jq -c 'select(.type == "turn.completed") | .usage'
+CODEX_AUTO_ROUTE_TRACE=1 codex exec --ephemeral --json 'Show the current branch' </dev/null |
+  jq -c 'select(.type == "turn.completed") | .usage'
+```
+
+Codex CLI model and reasoning flags support launch-time selection. Codex
+model-request hooks are diagnostic. A fixed default would apply the same
+effort to every task, while a model-based classifier would require a second
+request. See [Codex model selection](https://learn.chatgpt.com/docs/models),
+[CLI commands and JSON output](https://learn.chatgpt.com/docs/developer-commands?surface=cli#cli-codex-exec),
+and [Codex hooks](https://learn.chatgpt.com/docs/hooks#premodelrequest-and-postmodelrequest).
+
+## Code discovery and scout routing
 
 Use a narrow search for known files or symbols. For dependency discovery, use
 `codebase-memory-mcp` with the selected checkout's absolute path when indexing
@@ -83,7 +140,6 @@ provisioning to add scoped guidance to the active personal `AGENTS.md` or
 up its own repository instructions. Use `codex-repos` when a task also needs
 write access to named sibling checkouts.
 
-The launcher uses your active Codex configuration for the primary session.
 Global guidance applies in regular CLI sessions too. It routes independent
 read-only lookups to `workenv-scout` when they would take several tool calls.
 The scout uses GPT-6 Luna.
@@ -134,6 +190,7 @@ lookups and the glab skill for command-line workflows and fallback.
 | `codex_install_url` | `https://chatgpt.com/codex/install.sh` | Official Linux installer. |
 | `codex_brew_cask` | `codex` | Homebrew cask to upgrade on macOS. |
 | `codex_install_dir` | `~/.local/bin` | Per-user launcher directory and Linux command directory. |
+| `codex_auto_route_enabled` | `true` | Route supported new CLI sessions in the provisioned zsh shell. |
 | `codex_user_home` | `$CODEX_HOME` or `~/.codex` | Directory for user agent files and plugin installation. |
 | `codex_egm_enabled` | `true` | Install Elephant–Goldfish if missing. Set to `false` to skip plugin setup. |
 | `codex_qt_skills_enabled` | `true` | Install the official Qt agent skills. |

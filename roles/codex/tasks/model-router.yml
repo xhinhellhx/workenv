@@ -1,0 +1,36 @@
+---
+- name: Install the Codex model router for the managed zsh shell
+  when:
+    - codex_auto_route_enabled | bool
+    - zsh_fragment_dir is defined
+  block:
+    - name: Ensure the router and zsh fragment directories exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ codex_install_dir }}/codex-router"
+        - "{{ zsh_fragment_dir }}/rc.d"
+
+    - name: Install the Codex command shim
+      ansible.builtin.copy:
+        src: codex-router
+        dest: "{{ codex_install_dir }}/codex-router/codex"
+        mode: "0755"
+
+    - name: Put the Codex shim ahead of the native command in zsh
+      ansible.builtin.copy:
+        dest: "{{ zsh_fragment_dir }}/rc.d/95-codex-router.zsh"
+        mode: "0644"
+        content: |
+          typeset -gU path
+          path=({{ (codex_install_dir + '/codex-router') | quote }} "${path[@]}")
+
+- name: Deactivate the Codex shim in new zsh shells when routing is disabled
+  ansible.builtin.file:
+    path: "{{ zsh_fragment_dir }}/rc.d/95-codex-router.zsh"
+    state: absent
+  when:
+    - not (codex_auto_route_enabled | bool)
+    - zsh_fragment_dir is defined
