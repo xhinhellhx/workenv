@@ -669,6 +669,14 @@ end, { nargs = '?' })
 local map = vim.keymap.set
 local s   = { silent = true }
 
+for _, release in ipairs({ '<LeftRelease>', '<2-LeftRelease>', '<3-LeftRelease>', '<4-LeftRelease>' }) do
+  map('x', release, function()
+    vim.cmd.normal({ args = { vim.keycode(release) }, bang = true })
+    local lines = vim.fn.getregion(vim.fn.getpos('v'), vim.fn.getpos('.'), { type = vim.fn.mode() })
+    vim.fn.setreg('+', table.concat(lines), 'v')
+  end, { desc = 'Copy mouse selection without line breaks' })
+end
+
 -- ── Pane navigation ───────────────────────────────────────────────────────────
 map('n', '<Leader><Left>',  '<C-w>h', s)
 map('n', '<Leader><Right>', '<C-w>l', s)
