@@ -1,0 +1,89 @@
+---
+- name: Ensure the RTK installation directory exists
+  ansible.builtin.file:
+    path: "{{ codex_install_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Check the installed RTK version
+  ansible.builtin.command:
+    argv:
+      - "{{ codex_install_dir }}/rtk"
+      - --version
+  register: codex_rtk_installed
+  changed_when: false
+  failed_when: false
+
+- name: Install RTK from its official release
+  when: codex_rtk_installed.rc != 0 or codex_rtk_installed.stdout != 'rtk ' + codex_rtk_version
+  vars:
+    codex_rtk_arch: "{{ 'aarch64' if ansible_facts['architecture'] in ['arm64', 'aarch64'] else 'x86_64' }}"
+    codex_rtk_platform: "{{ 'apple-darwin' if ansible_facts['system'] == 'Darwin' else 'unknown-linux-musl' }}"
+    codex_rtk_archive: "rtk-oss-{{ codex_rtk_arch }}-{{ codex_rtk_platform }}.tar.gz"
+    codex_rtk_release: "https://github.com/rtk-ai/rtk/releases/download/v{{ codex_rtk_version }}"
+  block:
+    - name: Create a temporary directory for the RTK download
+      ansible.builtin.tempfile:
+        state: directory
+        suffix: rtk
+      register: codex_rtk_tmp
+      changed_when: false
+
+    - name: Download and verify the RTK release archive
+      ansible.builtin.get_url:
+        url: "{{ codex_rtk_release }}/{{ codex_rtk_archive }}"
+        checksum: "sha256:{{ codex_rtk_release }}/checksums.txt"
+        dest: "{{ codex_rtk_tmp.path }}/{{ codex_rtk_archive }}"
+        mode: "0600"
+      changed_when: false
+
+    - name: Extract the RTK binary
+      ansible.builtin.command:
+        argv:
+          - tar
+          - -xzf
+          - "{{ codex_rtk_archive }}"
+          - rtk
+        chdir: "{{ codex_rtk_tmp.path }}"
+      changed_when: false
+
+    - name: Install the RTK binary
+      ansible.builtin.copy:
+        src: "{{ codex_rtk_tmp.path }}/rtk"
+        dest: "{{ codex_install_dir }}/rtk"
+        remote_src: true
+        mode: "0755"
+
+  always:
+    - name: Remove the temporary RTK download directory
+      ansible.builtin.file:
+        path: "{{ codex_rtk_tmp.path }}"
+        state: absent
+      when: codex_rtk_tmp.path is defined
+      changed_when: false
+
+- name: Preview the global RTK integration
+  ansible.builtin.command:
+    argv:
+      - "{{ codex_install_dir }}/rtk"
+      - init
+      - --global
+      - --codex
+      - --dry-run
+  environment:
+    CODEX_HOME: "{{ codex_user_home }}"
+  register: codex_rtk_preview
+  changed_when: false
+
+- name: Register the global RTK integration
+  ansible.builtin.command:
+    argv:
+      - "{{ codex_install_dir }}/rtk"
+      - init
+      - --global
+      - --codex
+    stdin: ""
+  environment:
+    CODEX_HOME: "{{ codex_user_home }}"
+  when: "'[dry-run] would ' in codex_rtk_preview.stdout"
+  changed_when: true

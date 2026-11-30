@@ -8,6 +8,14 @@
     - "{{ codex_user_home }}/agents"
     - "{{ codex_install_dir }}"
 
+- name: Configure RTK command output filtering
+  ansible.builtin.import_tasks: rtk.yml
+  tags: codex_rtk
+  when:
+    - ansible_facts['system'] in ['Darwin', 'Linux']
+    - ansible_facts['architecture'] in ['arm64', 'aarch64', 'x86_64']
+    - not ansible_check_mode
+
 - name: Install the cross-repository Codex launcher
   ansible.builtin.copy:
     src: codex-repos

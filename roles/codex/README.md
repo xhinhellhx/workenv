@@ -35,6 +35,17 @@ left in place; use the new per-user command. If you previously overrode
 `codex_install_dir` with a system directory, update that override to a directory
 writable by the target user.
 
+## RTK command output filtering
+
+Provisioning installs the open-source [RTK CLI](https://github.com/rtk-ai/rtk)
+in `codex_install_dir` on macOS and Linux (x86_64 and ARM64). It verifies the
+release archive against the published checksums and runs RTK's global Codex
+setup in `codex_user_home`. Set `codex_rtk_version` to select the release.
+
+Restart Codex after provisioning. Review and trust the RTK hook in `/hooks`
+when prompted. With `rtk` on PATH, Codex then routes supported shell commands
+through RTK. Use `RTK_DISABLED=1 git status` for the original output on demand.
+
 ## Work across local checkouts
 
 From your primary checkout, name the other Git checkouts the task needs:
