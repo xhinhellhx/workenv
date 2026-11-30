@@ -4,17 +4,16 @@ Installs Docker.
 
 | Platform        | Method                                                          |
 | --------------- | --------------------------------------------------------------- |
-| macOS           | Docker CLI + Colima runtime via Homebrew formulae; Compose and Buildx linked as CLI plugins |
+| macOS           | Docker CLI, Colima, Compose, and Buildx via Homebrew formulae |
 | Debian / Ubuntu | Official `get.docker.com` script → Engine, CLI, Compose, Buildx |
 | Rocky Linux / AlmaLinux / CentOS | Docker's CentOS RPM repository via DNF → Engine, CLI, containerd, Compose, Buildx |
 | RHEL            | Docker's RHEL RPM repository via DNF → Engine, CLI, containerd, Compose, Buildx |
 
 On macOS the Compose and Buildx plugins are standalone Homebrew formulae
 installed under `docker_cli_plugins_dir`. The role registers that directory in
-`~/.docker/config.json` (`cliPluginsExtraDirs`, merged non-destructively so
-`auths`/`credsStore`/`currentContext` are preserved) to enable `docker compose`
-and `docker buildx`. On Linux the RPM repository or convenience script installs
-the equivalent `*-plugin` packages system-wide.
+`~/.docker/config.json` (`cliPluginsExtraDirs`, merged with existing entries)
+to enable `docker compose` and `docker buildx`. On Linux the RPM repository or
+convenience script installs the equivalent `*-plugin` packages system-wide.
 
 On Rocky Linux and the RHEL family, the role configures Docker's stable RPM
 repository with GPG signature checking and installs all required packages with
@@ -43,22 +42,33 @@ containers can bind-mount external macOS volumes. Override
 The Docker daemon is launched at start:
 
 - **Linux**: the `docker` systemd service is enabled (`enabled: true`).
-- **macOS**: the Colima VM (which runs the Docker daemon) is started immediately
-  and a per-user LaunchAgent
-  (`~/Library/LaunchAgents/com.workenv.colima-autostart.plist`) starts it again
-  at each login (`RunAtLoad`).
+- **macOS**: the default Colima profile runs Docker. The role starts it if
+  stopped and verifies the daemon through the `colima` Docker context.
+  The LaunchAgent at
+  `~/Library/LaunchAgents/com.workenv.colima-autostart.plist` starts Colima
+  at each login.
+
+To check the macOS backend and plugins after provisioning, run:
+
+```sh
+docker --context colima version
+docker compose version
+docker buildx version
+```
+
+Use `docker context use colima` to make Colima active if the CLI is currently
+pointing to a different context.
 
 On Linux the role also adds `docker_users` to the `docker` group. Homebrew is
 ensured by the `homebrew` role dependency.
 
-> Mutually exclusive with the [`podman`](../podman) role in spirit — enable one
-> in `site.yml`.
+Select Docker or [Podman](../podman) in `provision.sh`.
 
 ## Variables
 
 | Variable              | Default                   | Description                                 |
 | --------------------- | ------------------------- | ------------------------------------------- |
-| `docker_brew_formulae`| `[docker, docker-compose, docker-buildx, colima]` | Homebrew formulae installed (macOS). |
+| `docker_brew_formulae`| `[docker, docker-compose, docker-buildx, colima, docker-credential-helper]` | Homebrew formulae installed (macOS). |
 | `docker_cli_plugins_dir` | `{{ homebrew_prefix }}/lib/docker/cli-plugins` | Plugins dir added to `cliPluginsExtraDirs` in `~/.docker/config.json` (macOS). |
 | `docker_creds_store`  | `osxkeychain`             | `credsStore` written to `~/.docker/config.json` (macOS); stores registry creds in the Keychain. |
 | `docker_colima_mounts`| `[/Volumes:w]`            | Colima `--mount` values used when starting the macOS Docker VM. |

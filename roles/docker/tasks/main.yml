@@ -7,6 +7,12 @@
 
 - name: Install and auto-start Docker via Colima (macOS, no Docker Desktop)
   when: ansible_facts['system'] == "Darwin"
+  environment:
+    PATH: "{{ homebrew_prefix }}/bin:{{ ansible_facts['env'].PATH }}"
+  vars:
+    docker_colima_start_args: >-
+      {{ [homebrew_prefix ~ '/bin/colima', 'start', '--profile=default', '--runtime=docker']
+         + (docker_colima_mounts | map('regex_replace', '^', '--mount=') | list) }}
   block:
     - name: Install the Docker CLI and Colima runtime (Homebrew formulae)
       community.general.homebrew:
@@ -111,17 +117,14 @@
               <string>com.workenv.colima-autostart</string>
               <key>ProgramArguments</key>
               <array>
-                  <string>{{ homebrew_prefix }}/bin/colima</string>
-                  <string>start</string>
-          {% for mount in docker_colima_mounts %}
-                  <string>--mount</string>
-                  <string>{{ mount }}</string>
+          {% for arg in docker_colima_start_args + ['--foreground'] %}
+                  <string>{{ arg | e }}</string>
           {% endfor %}
               </array>
               <key>EnvironmentVariables</key>
               <dict>
                   <key>PATH</key>
-                  <string>{{ homebrew_prefix }}/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+                  <string>{{ homebrew_prefix | e }}/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
               </dict>
               <key>RunAtLoad</key>
               <true/>
@@ -129,21 +132,33 @@
           </plist>
 
     - name: Check whether the Colima VM is already running
-      ansible.builtin.command: "{{ homebrew_prefix }}/bin/colima status"
+      ansible.builtin.command:
+        argv:
+          - "{{ homebrew_prefix }}/bin/colima"
+          - status
+          - --profile=default
       register: colima_status
       changed_when: false
       failed_when: false
+      when: not ansible_check_mode
 
     - name: Start the Colima VM now
-      ansible.builtin.command: >-
-        {{ homebrew_prefix }}/bin/colima start
-        {{
-          docker_colima_mounts
-          | map('regex_replace', '^', '--mount=')
-          | join(' ')
-        }}
-      when: colima_status.rc != 0
+      ansible.builtin.command:
+        argv: "{{ docker_colima_start_args }}"
+      when:
+        - not ansible_check_mode
+        - colima_status.rc != 0
       changed_when: true
+
+    - name: Verify the Docker daemon is reachable through Colima
+      ansible.builtin.command:
+        argv:
+          - "{{ homebrew_prefix }}/bin/docker"
+          - --context
+          - colima
+          - version
+      changed_when: false
+      when: not ansible_check_mode
 
 - name: Install Docker (Linux)
   when: ansible_facts['system'] == "Linux"

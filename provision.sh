@@ -36,7 +36,7 @@
 #   INSTALL_CODEX=1|0 (yes/no)           install or skip Codex
 
 # Re-exec under bash if started with another shell (e.g. `zsh provision.sh`):
-# the interactive menu relies on bash's single-key `read -rsn1`.
+# this script uses bash arrays.
 if [ -z "${BASH_VERSION:-}" ]; then
 	exec bash "$0" "$@"
 fi
@@ -98,7 +98,6 @@ COMMON_ROLES=(
 	helm
 	gcloud
 	glab
-	gh
 	plantuml
 	max_open_files
 )
@@ -313,7 +312,7 @@ fi
 
 if [[ -z "$engine" ]]; then
 	menu "Which container engine do you want to use?" \
-		"Docker  — Docker Engine / Desktop" \
+		"Docker  — Colima on macOS, Docker Engine on Linux" \
 		"Podman  — daemonless, rootless-friendly" \
 		"None    — install nothing"
 	case "$MENU_CHOICE" in
@@ -338,9 +337,9 @@ install_gui=""
 if [[ "$skip_gui" -eq 1 ]]; then
 	install_gui=0
 elif [[ -n "$install_gui_env" ]]; then
-	case "${install_gui_env,,}" in
-		1 | y | yes | true | on) install_gui=1 ;;
-		0 | n | no | false | off) install_gui=0 ;;
+	case "$install_gui_env" in
+		1 | [Yy] | [Yy][Ee][Ss] | [Tt][Rr][Uu][Ee] | [Oo][Nn]) install_gui=1 ;;
+		0 | [Nn] | [Nn][Oo] | [Ff][Aa][Ll][Ss][Ee] | [Oo][Ff][Ff]) install_gui=0 ;;
 		*) die "Invalid INSTALL_GUI='${install_gui_env}' (expected 1/0, yes/no, true/false)" ;;
 	esac
 fi
@@ -378,9 +377,9 @@ install_claude=""
 if [[ "$skip_claude" -eq 1 ]]; then
 	install_claude=0
 elif [[ -n "$install_claude_env" ]]; then
-	case "${install_claude_env,,}" in
-		1 | y | yes | true | on) install_claude=1 ;;
-		0 | n | no | false | off) install_claude=0 ;;
+	case "$install_claude_env" in
+		1 | [Yy] | [Yy][Ee][Ss] | [Tt][Rr][Uu][Ee] | [Oo][Nn]) install_claude=1 ;;
+		0 | [Nn] | [Nn][Oo] | [Ff][Aa][Ll][Ss][Ee] | [Oo][Ff][Ff]) install_claude=0 ;;
 		*) die "Invalid INSTALL_CLAUDE='${install_claude_env}' (expected 1/0, yes/no, true/false)" ;;
 	esac
 fi
@@ -418,9 +417,9 @@ install_codex=""
 if [[ "$skip_codex" -eq 1 ]]; then
 	install_codex=0
 elif [[ -n "$install_codex_env" ]]; then
-	case "${install_codex_env,,}" in
-		1 | y | yes | true | on) install_codex=1 ;;
-		0 | n | no | false | off) install_codex=0 ;;
+	case "$install_codex_env" in
+		1 | [Yy] | [Yy][Ee][Ss] | [Tt][Rr][Uu][Ee] | [Oo][Nn]) install_codex=1 ;;
+		0 | [Nn] | [Nn][Oo] | [Ff][Aa][Ll][Ss][Ee] | [Oo][Ff][Ff]) install_codex=0 ;;
 		*) die "Invalid INSTALL_CODEX='${install_codex_env}' (expected 1/0, yes/no, true/false)" ;;
 	esac
 fi

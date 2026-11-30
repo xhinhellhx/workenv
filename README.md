@@ -26,6 +26,10 @@ temporary playbook listing every selected role plus that engine, and applies it.
 `group_vars`/`host_vars` live next to the inventory so they load regardless of
 where that generated playbook sits.
 
+Choose Docker or set `CONTAINER_ENGINE=docker` to install the Docker CLI,
+Compose, Buildx, and the Colima backend on macOS. Linux uses Docker Engine.
+See the [Docker role](roles/docker/README.md) for startup and verification.
+
 The [Codex role](roles/codex/README.md) includes a CLI launcher for working in
 multiple local Git checkouts in one session, a lightweight scout, and the
 Elephant–Goldfish review plugin.
