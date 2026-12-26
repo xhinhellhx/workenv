@@ -77,6 +77,17 @@ state > prompt; for Claude Code it is `--skip-claude` > `INSTALL_CLAUDE` env var
 > saved state > prompt; for Codex it is `--skip-codex` > `INSTALL_CODEX` env var
 > saved state > prompt. Any other arguments are forwarded to `ansible-playbook`.
 
+## Touch ID for sudo on macOS
+
+Provisioning enables Touch ID for `sudo` on macOS Sonoma 14 and later using
+Apple's update-persistent `/etc/pam.d/sudo_local` configuration. A local
+session with a Touch ID sensor and an enrolled fingerprint can use Touch ID
+at the `sudo` prompt. Password authentication remains available.
+
+To provision only this setting, run `./provision.sh --tags sudo_touch_id`.
+To skip it during provisioning, pass `--skip-tags sudo_touch_id`. To verify
+the prompt in a local terminal, run `sudo -k && sudo -v`.
+
 ## SSH MCP
 
 Provisioning installs [SSH MCP](https://github.com/tufantunc/ssh-mcp) and

@@ -1,0 +1,10 @@
+---
+galaxy_info:
+  role_name: sudo_touch_id
+  author: xhinhellhx
+  description: Enables Touch ID authentication for sudo on macOS Sonoma and later
+  license: MIT
+  min_ansible_version: "2.14"
+  platforms:
+    - name: MacOSX
+dependencies: []

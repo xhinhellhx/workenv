@@ -1,0 +1,15 @@
+---
+- name: Enable Touch ID in the local sudo PAM configuration
+  ansible.builtin.lineinfile:
+    path: /etc/pam.d/sudo_local
+    regexp: '^\s*#?\s*auth\s+sufficient\s+pam_tid\.so\s*$'
+    line: auth sufficient pam_tid.so
+    create: true
+    owner: root
+    group: wheel
+    mode: "0444"
+  become: true
+  when:
+    - ansible_facts['system'] == 'Darwin'
+    - ansible_facts['distribution_version'] is version('14.0', '>=')
+  tags: sudo_touch_id

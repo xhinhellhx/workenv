@@ -100,6 +100,7 @@ COMMON_ROLES=(
 	glab
 	plantuml
 	max_open_files
+	sudo_touch_id
 )
 
 # GUI applications: roles that install a windowed app (a .app on macOS, a
